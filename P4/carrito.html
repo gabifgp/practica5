@@ -50,39 +50,56 @@
       return;
     }
 
-    const resp = await fetch(`${API}/carritos/${idCarrito}`);
-    const carrito = await resp.json();
+    try {
+      const resp = await fetch(`${API}/carritos/${idCarrito}`);
+      if (resp.status === 404) {
+        // El servidor se reinició y borró la BD en memoria → limpiar y avisar
+        localStorage.removeItem('idCarrito');
+        divDatos.innerHTML = '<p>El carrito ya no existe (el servidor se reinició). <a href="index.html">Vuelve al inicio</a> para crear uno nuevo.</p>';
+        return;
+      }
+      if (!resp.ok) throw new Error(`Error del servidor: ${resp.status}`);
+      const carrito = await resp.json();
 
-    divDatos.innerHTML = `
-      <p><strong>IdCarrito:</strong> ${carrito.idCarrito}</p>
-      <p><strong>IdUsuario:</strong> ${carrito.idUsuario}</p>
-      <p><strong>Correo:</strong> ${carrito.emailUsuario}</p>
-      <p><strong>Total:</strong> ${carrito.totalPrecio}€</p>
-    `;
-
-    divLineas.innerHTML = '';
-    if (carrito.lineas.length === 0) {
-      divLineas.innerHTML = '<p>El carrito está vacío.</p>';
-      return;
-    }
-
-    carrito.lineas.forEach(linea => {
-      const nombre = NOMBRES[linea.idArticulo] || `Artículo ${linea.idArticulo}`;
-      const art = document.createElement('article');
-      art.className = 'linea';
-      art.innerHTML = `
-        <span>${nombre} (${linea.unidades} x ${linea.precioUnitario}€)</span>
-        <span>${linea.costeLinea}€</span>
-        <button onclick="eliminarLinea(${linea.idArticulo})">Eliminar</button>
+      divDatos.innerHTML = `
+        <p><strong>IdCarrito:</strong> ${carrito.idCarrito}</p>
+        <p><strong>IdUsuario:</strong> ${carrito.idUsuario}</p>
+        <p><strong>Correo:</strong> ${carrito.emailUsuario}</p>
+        <p><strong>Total:</strong> ${carrito.totalPrecio}€</p>
       `;
-      divLineas.appendChild(art);
-    });
+
+      divLineas.innerHTML = '';
+      if (carrito.lineas.length === 0) {
+        divLineas.innerHTML = '<p>El carrito está vacío.</p>';
+        return;
+      }
+
+      carrito.lineas.forEach(linea => {
+        const nombre = NOMBRES[linea.idArticulo] || `Artículo ${linea.idArticulo}`;
+        const art = document.createElement('article');
+        art.className = 'linea';
+        art.innerHTML = `
+          <span>${nombre} (${linea.unidades} x ${linea.precioUnitario}€)</span>
+          <span>${linea.costeLinea}€</span>
+          <button onclick="eliminarLinea(${linea.idArticulo})">Eliminar</button>
+        `;
+        divLineas.appendChild(art);
+      });
+    } catch (e) {
+      divDatos.innerHTML = `<p style="color:red">Error al cargar el carrito: ${e.message}</p>`;
+      divLineas.innerHTML = '';
+    }
   }
 
   async function eliminarLinea(idArticulo) {
-    const idCarrito = localStorage.getItem('idCarrito');
-    await fetch(`${API}/carritos/${idCarrito}/lineas/${idArticulo}`, { method: 'DELETE' });
-    cargarCarrito();
+    try {
+      const idCarrito = localStorage.getItem('idCarrito');
+      const resp = await fetch(`${API}/carritos/${idCarrito}/lineas/${idArticulo}`, { method: 'DELETE' });
+      if (!resp.ok) throw new Error(`Error del servidor: ${resp.status}`);
+      cargarCarrito();
+    } catch (e) {
+      alert('Error al eliminar: ' + e.message);
+    }
   }
 
   cargarCarrito();

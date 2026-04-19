@@ -59,25 +59,42 @@
   const API = 'http://localhost:8080';
 
   async function inicializarCarrito() {
-    if (!localStorage.getItem('idCarrito')) {
-      const resp = await fetch(`${API}/carritos`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idUsuario: 1, emailUsuario: 'usuario@email.com' })
-      });
-      const carrito = await resp.json();
-      localStorage.setItem('idCarrito', carrito.idCarrito);
+    try {
+      const idGuardado = localStorage.getItem('idCarrito');
+      if (idGuardado) {
+        // Comprobar que el carrito aún existe en el servidor
+        const check = await fetch(`${API}/carritos/${idGuardado}`);
+        if (!check.ok) localStorage.removeItem('idCarrito'); // expiró → crear nuevo
+      }
+      if (!localStorage.getItem('idCarrito')) {
+        const resp = await fetch(`${API}/carritos`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idUsuario: 1, emailUsuario: 'usuario@email.com' })
+        });
+        if (!resp.ok) throw new Error(`Error al crear carrito: ${resp.status}`);
+        const carrito = await resp.json();
+        localStorage.setItem('idCarrito', carrito.idCarrito);
+      }
+    } catch (e) {
+      alert('No se pudo conectar con el servidor. ¿Está arrancado el backend?\n' + e.message);
     }
   }
 
   async function anadirProducto(idArticulo, precio) {
-    const idCarrito = localStorage.getItem('idCarrito');
-    await fetch(`${API}/carritos/${idCarrito}/lineas`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ idArticulo: idArticulo, precioUnitario: precio, unidades: 1 })
-    });
-    alert('Producto añadido al carrito');
+    try {
+      const idCarrito = localStorage.getItem('idCarrito');
+      if (!idCarrito) { alert('Carrito no inicializado. Recarga la página.'); return; }
+      const resp = await fetch(`${API}/carritos/${idCarrito}/lineas`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idArticulo: idArticulo, precioUnitario: precio, unidades: 1 })
+      });
+      if (!resp.ok) throw new Error(`Error del servidor: ${resp.status}`);
+      alert('Producto añadido al carrito');
+    } catch (e) {
+      alert('Error al añadir producto: ' + e.message);
+    }
   }
 
   inicializarCarrito();

@@ -2,8 +2,10 @@ package edu.comillas.icai.gitt.pat.spring.practica2;
 
 //package edu.comillas.icai.gitt.pat.spring.practica2;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 
@@ -29,13 +31,13 @@ public class ServicioCarrito {
 
     @Transactional(readOnly = true)
     public CarritoDto obtenerCarrito(Long idCarrito) {
-        Carrito c = repoCarrito.findById(idCarrito).orElseThrow();
+        Carrito c = repoCarrito.findById(idCarrito).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No encontrado"));
         return toDto(c);
     }
 
     @Transactional
     public CarritoDto anadirLinea(Long idCarrito, AnadirLineaRequest req) {
-        Carrito c = repoCarrito.findById(idCarrito).orElseThrow();
+        Carrito c = repoCarrito.findById(idCarrito).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No encontrado"));
 
         LineaCarritoId id = new LineaCarritoId(idCarrito, req.idArticulo);
         LineaCarrito linea = repoLinea.findById(id).orElse(null);
@@ -56,10 +58,10 @@ public class ServicioCarrito {
 
     @Transactional
     public CarritoDto borrarLinea(Long idCarrito, Long idArticulo) {
-        Carrito c = repoCarrito.findById(idCarrito).orElseThrow();
+        Carrito c = repoCarrito.findById(idCarrito).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No encontrado"));
         LineaCarritoId id = new LineaCarritoId(idCarrito, idArticulo);
 
-        LineaCarrito linea = repoLinea.findById(id).orElseThrow();
+        LineaCarrito linea = repoLinea.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No encontrado"));
         c.getLineas().remove(linea); // orphanRemoval=true => se borra en BD
         repoCarrito.save(c);
 
